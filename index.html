@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapFix - Barangay Community Issue Reporting</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-civic-200 selection:text-civic-900">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <!-- Brand Logo & Title -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('resident')">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-civic-600 to-civic-800 flex items-center justify-center text-white shadow-md shadow-civic-700/20 shrink-0">
+                        <i class="fa-solid fa-camera-retro text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Snap<span class="text-civic-700">Fix</span></h1>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">Barangay Portal</span>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium">Snap a Photo. Report an Issue. Build a Better Barangay.</p>
+                    </div>
+                </div>
+
+                <!-- Right Header Actions: Active View Controls + Settings Menu -->
+                <div class="flex items-center gap-2.5 self-start sm:self-auto relative">
+                    <!-- Quick Role Switcher (Only visible when Admin is logged in) -->
+                    <div id="admin-active-bar" class="hidden bg-slate-100 p-1 rounded-2xl items-center gap-1 border border-slate-200/80">
+                        <button id="btn-resident-view" onclick="switchView('resident')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 bg-white text-civic-800 shadow-sm">
+                            <i class="fa-solid fa-bullhorn text-amber-500"></i>
+                            <span>Resident Portal</span>
+                        </button>
+                        <button id="btn-admin-view" onclick="switchView('admin')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+                            <i class="fa-solid fa-shield-halved text-civic-700"></i>
+                            <span>Admin Dashboard</span>
+                            <span id="pending-badge" class="ml-0.5 px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500 text-white">0</span>
+                        </button>
+                    </div>
+
+                    <!-- Default Resident Status Pill (Shown when logged out) -->
+                    <div id="resident-only-pill" class="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-civic-50 border border-civic-200/80 text-civic-800 text-xs font-semibold">
+                        <i class="fa-solid fa-bullhorn text-amber-500"></i>
+                        <span>Resident Portal</span>
+                    </div>
+
+                    <!-- Settings Dropdown Trigger -->
+                    <div class="relative" id="settings-dropdown-wrapper">
+                        <button id="btn-settings" onclick="toggleSettingsMenu(event)" aria-label="Settings" class="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 hover:text-slate-900 border border-slate-200/80 text-sm font-semibold transition-all flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-gear text-civic-700"></i>
+                            <span>Settings</span>
+                            <span id="admin-mode-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500" title="Admin Mode Active"></span>
+                        </button>
+
+                        <!-- Settings Dropdown Panel -->
+                        <div id="settings-menu" class="hidden absolute right-0 mt-2.5 w-72 bg-white rounded-3xl shadow-xl border border-slate-200 p-4 z-50 space-y-3">
+                            <!-- Header inside Settings -->
+                            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Portal Settings</p>
+                                    <p id="settings-role-label" class="text-xs font-semibold text-slate-700 mt-0.5">Public Resident Access</p>
+                                </div>
+                                <span id="admin-active-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                    Admin Active
+                                </span>
+                            </div>
+
+                            <!-- Barangay Info & Preferences -->
+                            <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 space-y-2.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-slate-500 font-medium">Jurisdiction:</span>
+                                    <span class="font-bold text-slate-800">Barangay Central</span>
+                                </div>
+                                <label class="flex items-center justify-between cursor-pointer pt-1 border-t border-slate-200/60">
+                                    <span class="text-xs font-medium text-slate-700">Toast Notifications</span>
+                                    <input type="checkbox" id="pref-notifications" checked onchange="toggleNotificationPref()" class="w-4 h-4 accent-civic-700 rounded cursor-pointer">
+                                </label>
+                            </div>
+
+                            <!-- Logged-Out Action: Admin Login Option -->
+                            <div id="settings-logged-out-actions">
+                                <button onclick="openAdminLoginModal()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-900 hover:bg-civic-800 text-white text-xs font-bold transition flex items-center justify-between shadow-sm">
+                                    <span class="flex items-center gap-2">
+                                        <i class="fa-solid fa-lock text-amber-400"></i>
+                                        <span>Admin Login</span>
+                                    </span>
+                                    <i class="fa-solid fa-arrow-right text-slate-400"></i>
+                                </button>
+                                <p class="text-[11px] text-slate-400 text-center mt-2">Authorized Barangay Officials only</p>
+                            </div>
+
+                            <!-- Logged-In Admin Actions -->
+                            <div id="settings-logged-in-actions" class="hidden space-y-2">
+                                <button onclick="switchView('admin'); closeSettingsMenu();" class="w-full py-2 px-3.5 rounded-xl bg-civic-50 hover:bg-civic-100 text-civic-900 text-xs font-bold transition flex items-center gap-2.5">
+                                    <i class="fa-solid fa-shield-halved text-civic-700"></i>
+                                    <span>Barangay Admin Dashboard</span>
+                                </button>
+                                <button onclick="switchView('resident'); closeSettingsMenu();" class="w-full py-2 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-xs font-semibold transition flex items-center gap-2.5">
+                                    <i class="fa-solid fa-bullhorn text-amber-500"></i>
+                                    <span>Resident Portal</span>
+                                </button>
+                                <div class="pt-1 border-t border-slate-100">
+                                    <button onclick="handleAdminLogout()" class="w-full py-2 px-3.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-right-from-bracket"></i>
+                                        <span>Log Out</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ==================== VIEW 1: RESIDENT PORTAL ==================== -->
+        <section id="resident-section" data-view="resident" class="space-y-8">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-r from-civic-800 via-civic-700 to-teal-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg shadow-civic-800/15 relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-civic-100 text-xs font-semibold backdrop-blur-sm mb-3">
+                        <i class="fa-solid fa-hand-holding-heart text-amber-300"></i> Community Action Desk
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                        Spot a problem in our Barangay? Snap it and send it directly to Officials.
+                    </h2>
+                    <p class="text-civic-100 text-sm sm:text-base mt-2 leading-relaxed">
+                        Report clogged drainage canals, uncollected garbage on streets, overgrown tree branches near power lines, or broken streetlights so our Barangay team can act fast.
+                    </p>
+                </div>
+                <div class="hidden lg:flex absolute right-8 bottom-4 opacity-15 text-9xl pointer-events-none">
+                    <i class="fa-solid fa-city"></i>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout: Report Form (Left) & Community Feed (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                <!-- LEFT COLUMN: SUBMIT A REPORT FORM -->
+                <div class="lg:col-span-5 bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 lg:sticky lg:top-24">
+                    <div class="flex items-center gap-2.5 pb-4 mb-5 border-b border-slate-100">
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Submit a Barangay Complaint</h3>
+                            <p class="text-xs text-slate-500">Attach a clear photo and exact location</p>
+                        </div>
+                    </div>
+
+                    <form id="report-form" onsubmit="handleReportSubmit(event)" class="space-y-4">
+                        <!-- Photo Upload Box -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                1. Upload or Capture Photo <span class="text-red-500">*</span>
+                            </label>
+
+                            <div onclick="document.getElementById('photo-input').click()" class="border-2 border-dashed border-slate-300 hover:border-civic-500 bg-slate-50/70 hover:bg-civic-50/40 rounded-2xl p-4 text-center cursor-pointer transition-all group">
+                                <input type="file" id="photo-input" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden">
+
+                                <!-- Upload Placeholder -->
+                                <div id="upload-placeholder" class="py-4 space-y-2">
+                                    <div class="w-12 h-12 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center mx-auto text-civic-700 group-hover:scale-105 transition">
+                                        <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                                    </div>
+                                    <p class="text-sm font-semibold text-slate-700">Tap to take a photo or choose from gallery</p>
+                                    <p class="text-xs text-slate-400">JPG, PNG, or WEBP supported</p>
+                                </div>
+
+                                <!-- Live Image Preview -->
+                                <div id="preview-container" class="hidden relative rounded-xl overflow-hidden bg-slate-900">
+                                    <img id="photo-preview" src="" alt="Preview" class="w-full h-52 object-cover">
+                                    <button type="button" onclick="clearPhotoPreview(event)" class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-md flex items-center gap-1.5">
+                                        <i class="fa-solid fa-trash"></i> Remove
+                                    </button>
+                                </div>
+                            </div>
+
+                            
+                        </div>
+
+                        <!-- Category Select -->
+                        <div>
+                            <label for="issue-category" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                2. Problem Category <span class="text-red-500">*</span>
+                            </label>
+                            <select id="issue-category" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-civic-600 focus:ring-2 focus:ring-civic-600/20 outline-none transition">
+                                <option value="Clogged Drainage / Canal">Clogged Drainage / Canal</option>
+                                <option value="Dirty Street / Uncollected Trash">Dirty Street / Uncollected Trash</option>
+                                <option value="Overgrown Trees / Branches">Overgrown Trees / Branches</option>
+                                <option value="Damaged Road / Potholes">Damaged Road / Potholes</option>
+                                <option value="Broken Streetlight">Broken Streetlight</option>
+                                <option value="Other Barangay Concern">Other Barangay Concern</option>
+                            </select>
+                        </div>
+
+                        <!-- Location / Purok -->
+                        <div>
+                            <label for="issue-location" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                3. Exact Location / Purok / Landmark <span class="text-red-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <i class="fa-solid fa-location-dot absolute left-3.5 top-3 text-red-500"></i>
+                                <input type="text" id="issue-location" required placeholder="e.g., Purok 4, near Elementary School" class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm text-slate-800 focus:border-civic-600 focus:ring-2 focus:ring-civic-600/20 outline-none transition">
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div>
+                            <label for="issue-description" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                4. Problem Description <span class="text-red-500">*</span>
+                            </label>
+                            <textarea id="issue-description" rows="3" required placeholder="Describe the issue clearly so Barangay officials know what tools or team to send..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-civic-600 focus:ring-2 focus:ring-civic-600/20 outline-none transition resize-none"></textarea>
+                        </div>
+
+                        <!-- Reporter Name (Optional) -->
+                        <div>
+                            <label for="reporter-name" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                                5. Your Name <span class="text-slate-400 font-normal lowercase">(optional)</span>
+                            </label>
+                            <input type="text" id="reporter-name" placeholder="Leave blank to post as Anonymous Resident" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-civic-600 focus:ring-2 focus:ring-civic-600/20 outline-none transition">
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-civic-700 hover:bg-civic-800 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-civic-700/25 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Submit Report to Barangay</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- RIGHT COLUMN: LIVE COMMUNITY REPORTS FEED -->
+                <div class="lg:col-span-7 space-y-5">
+                    <!-- Feed Header & Status Filter Pills -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-lg">Live Community Reports</h3>
+                            <p class="text-xs text-slate-500">Track submitted issues and official Barangay responses</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button onclick="setResidentFilter('ALL')" data-filter="ALL" class="res-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-civic-700 text-white shadow-sm transition">All</button>
+                            <button onclick="setResidentFilter('Pending')" data-filter="Pending" class="res-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Pending</button>
+                            <button onclick="setResidentFilter('In Progress')" data-filter="In Progress" class="res-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">In Progress</button>
+                            <button onclick="setResidentFilter('Resolved')" data-filter="Resolved" class="res-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Resolved</button>
+                        </div>
+                    </div>
+
+                    <!-- Feed Cards Container -->
+                    <div id="resident-feed-list" class="space-y-4">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: BARANGAY ADMIN DASHBOARD ==================== -->
+        <section id="admin-section" data-view="admin" class="hidden space-y-6">
+            <!-- Admin Top Banner -->
+            <div class="bg-slate-900 rounded-3xl p-6 sm:p-7 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-civic-500/20 text-civic-300 text-xs font-semibold mb-2">
+                        <i class="fa-solid fa-user-shield"></i> Barangay Officials Control Panel
+                    </div>
+                    <h2 class="text-2xl font-extrabold">Community Complaints & Issue Dashboard</h2>
+                    <p class="text-slate-300 text-sm mt-1">Inspect photos submitted by residents, post official response remarks, and update resolution statuses.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+                    
+                    <button onclick="handleAdminLogout()" class="px-4 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-600 text-xs font-bold text-red-200 hover:text-white border border-red-400/30 transition flex items-center gap-2">
+                        <i class="fa-solid fa-right-from-bracket"></i> Log Out
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Reports</span>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-layer-group"></i></div>
+                    </div>
+                    <p id="stat-total" class="text-3xl font-extrabold text-slate-900 mt-2">0</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-amber-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Pending</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-clock"></i></div>
+                    </div>
+                    <p id="stat-pending" class="text-3xl font-extrabold text-amber-600 mt-2">0</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-blue-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-600">In Progress</span>
+                        <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-person-digging"></i></div>
+                    </div>
+                    <p id="stat-progress" class="text-3xl font-extrabold text-blue-600 mt-2">0</p>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 border border-emerald-200/80 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Resolved</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></div>
+                    </div>
+                    <p id="stat-resolved" class="text-3xl font-extrabold text-emerald-600 mt-2">0</p>
+                </div>
+            </div>
+
+            <!-- Admin Filter Bar -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h3 class="font-bold text-slate-900 text-base">Manage Resident Submissions</h3>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="admin-status-filter" onchange="renderAdminDashboard()" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-civic-600">
+                        <option value="ALL">All Statuses</option>
+                        <option value="Pending">Pending Only</option>
+                        <option value="In Progress">In Progress Only</option>
+                        <option value="Resolved">Resolved Only</option>
+                    </select>
+                    <select id="admin-category-filter" onchange="renderAdminDashboard()" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-civic-600">
+                        <option value="ALL">All Categories</option>
+                        <option value="Clogged Drainage / Canal">Clogged Drainage / Canal</option>
+                        <option value="Dirty Street / Uncollected Trash">Dirty Street / Uncollected Trash</option>
+                        <option value="Overgrown Trees / Branches">Overgrown Trees / Branches</option>
+                        <option value="Damaged Road / Potholes">Damaged Road / Potholes</option>
+                        <option value="Broken Streetlight">Broken Streetlight</option>
+                        <option value="Other Barangay Concern">Other Barangay Concern</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Admin Reports List -->
+            <div id="admin-reports-list" class="space-y-4">
+                <!-- Rendered dynamically via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p class="font-semibold text-slate-700">SnapFix — Barangay Community Issue & Action Portal</p>
+            <p>Working together for cleaner streets, clear waterways, and a safer neighborhood.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== IMAGE LIGHTBOX MODAL ==================== -->
+    <div id="image-modal" onclick="closeImageModal()" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+                <div>
+                    <h4 id="modal-title" class="font-bold text-slate-900 text-sm sm:text-base">Photo Inspection</h4>
+                    <p id="modal-subtitle" class="text-xs text-slate-500"></p>
+                </div>
+                <button onclick="closeImageModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="bg-slate-900 flex items-center justify-center max-h-[75vh] overflow-hidden">
+                <img id="modal-img" src="" alt="Full Size Issue" class="max-h-[75vh] w-auto object-contain">
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== BARANGAY ADMIN LOGIN PORTAL MODAL ==================== -->
+    <div id="admin-login-modal" onclick="closeAdminLoginModal()" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-slate-900 via-civic-900 to-civic-800 p-6 text-white relative">
+                <button type="button" onclick="closeAdminLoginModal()" aria-label="Close Login Modal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-400 text-xl mb-3">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3 class="text-xl font-extrabold tracking-tight">Barangay Admin Login Portal</h3>
+                <p class="text-xs text-civic-100 mt-1">Sign in with your Official Barangay credentials to manage community reports.</p>
+            </div>
+
+            <!-- Login Form -->
+            <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+                <!-- Error Alert Box -->
+                <div id="login-error-box" class="hidden rounded-2xl bg-red-50 border border-red-200 p-3 flex items-center gap-2.5 text-red-700 text-xs font-semibold">
+                    <i class="fa-solid fa-circle-exclamation text-red-600 text-sm shrink-0"></i>
+                    <span id="login-error-text">Invalid Email or Password. Please try again.</span>
+                </div>
+
+                <!-- Official Email -->
+                <div>
+                    <label for="admin-username" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Official Email
+                    </label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user-tie absolute left-3.5 top-3 text-slate-400"></i>
+                        <input type="email" id="admin-username" required autocomplete="username" placeholder="Enter official email" class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm text-slate-800 focus:border-civic-600 focus:ring-2 focus:ring-civic-600/20 outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Password with Show/Hide Toggle -->
+                <div>
+                    <label for="admin-password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <i class="fa-solid fa-key absolute left-3.5 top-3 text-slate-400"></i>
+                        <input type="password" id="admin-password" required autocomplete="current-password" placeholder="Enter official password" class="w-full rounded-xl border border-slate-300 pl-10 pr-11 py-2.5 text-sm text-slate-800 focus:border-civic-600 focus:ring-2 focus:ring-civic-600/20 outline-none transition">
+                        <button type="button" onclick="togglePasswordVisibility()" aria-label="Show or Hide Password" class="absolute right-3 top-2.5 w-7 h-7 rounded-lg text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                            <i id="password-eye-icon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full py-3 px-4 rounded-2xl bg-civic-700 hover:bg-civic-800 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-civic-700/25 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Access Admin Dashboard</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl border border-slate-700/80 max-w-sm">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">Action completed.</span>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
